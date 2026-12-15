@@ -23,13 +23,16 @@ _EN_IN_ZH_PATTERN = re.compile(r"""(?ix)
     ([\u4e00-\u9fa5])?                  # 右侧：中文
 """)
 
+# C++、C#、TCP/IP 中紧邻技术符号的字母不算独立字母。
+_SPELLED_ACRONYM = re.compile(r'(?<![\w+#/])[A-Z](?: [A-Z]){2,}(?![\w+#/])')
+
 
 def _merge_parts(words: list[str]) -> str:
     """合并 ASR 输出的碎片化字母/数字序列
 
-    处理两种典型碎片：
     - 全是单字符/数字 → 拼接："C O M F Y" → "COMFY"
     - 单字母 + 字母开头的词 → 融合："F P16" → "FP16"
+    - 句内连续三个及以上的独立大写字母 → 合并："C R D monitors" → "CRD monitors"
     """
     if len(words) <= 1:
         return words[0] if words else ''
@@ -37,7 +40,7 @@ def _merge_parts(words: list[str]) -> str:
         return ''.join(words)
     if len(words) == 2 and len(words[0]) == 1 and words[0].isalpha() and words[1][0].isalpha():
         return words[0] + words[1]
-    return ' '.join(words)
+    return _SPELLED_ACRONYM.sub(lambda m: m[0].replace(' ', ''), ' '.join(words))
 
 
 def _replacer(match: Match) -> str:
@@ -59,7 +62,7 @@ def adjust_space(text: str) -> str:
     调整中英文/数字之间的空格
 
     1. 在中文和英文、数字之间插入空格。
-    2. 将连续的单个英文字母（如 "A B C"）合并为 "ABC"。
+    2. 合并拼读片段，英文句子中仅合并连续三个及以上的独立大写字母。
     3. 支持常用技术符号如 C++, TCP/IP, 100%。
 
     因为正则匹配不重叠，同一中文字符只能当一个边界。
@@ -72,6 +75,23 @@ def adjust_space(text: str) -> str:
 
     Returns:
         优化后的文本
+
+    >>> adjust_space("C R D monitors")
+    'CRD monitors'
+    >>> adjust_space("check the A P I, then check H T T P status")
+    'check the API, then check HTTP status'
+    >>> adjust_space("查看Azure A P I Management的状态")
+    '查看 Azure API Management 的状态'
+    >>> adjust_space("I have a question about A B and c r d monitors")
+    'I have a question about A B and c r d monitors'
+    >>> adjust_space("check X Y Zone and vC R D monitors")
+    'check X Y Zone and vC R D monitors'
+    >>> adjust_space("compare A B C# and A B C++ versions")
+    'compare A B C# and A B C++ versions'
+    >>> adjust_space("check TCP/I P V and A P I, please")
+    'check TCP/I P V and API, please'
+    >>> adjust_space("试一下F P16和F P 32")
+    '试一下 FP16 和 FP32'
     """
     for _ in range(3):
         new_text = _EN_IN_ZH_PATTERN.sub(_replacer, text)
