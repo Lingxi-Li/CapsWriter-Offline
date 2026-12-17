@@ -30,8 +30,6 @@ DirectML
 TensorFlow
 Transformer
 Kusto
-子会话
-主会话
 会话
 
 # ====== 自定义短语示例 ======
