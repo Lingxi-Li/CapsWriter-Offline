@@ -13,7 +13,7 @@ from typing import Optional, List
 from .schema import MsgType, StreamingMessage, DecodeResult, ASREngineConfig, TranscribeResult, ForcedAlignItem, ForcedAlignResult
 from .utils import normalize_language_name, validate_language
 from .encoder import QwenAudioEncoder
-from . import llama
+from . import llama, logger
 
 @dataclasses.dataclass
 class ASRS_Segment:
@@ -62,6 +62,16 @@ class QwenASREngine:
         self.ID_AUDIO_START = self.model.token_to_id("<|audio_start|>")
         self.ID_AUDIO_END = self.model.token_to_id("<|audio_end|>")
         self.ID_ASR_TEXT = self.model.token_to_id("<asr_text>")
+
+        self.punctuation_bias = {}
+        if config.punctuation_logit_bias:
+            for mark in '，、；：':
+                tokens = self.model.tokenize(mark)
+                if len(tokens) != 1 or self.model.token_to_piece(tokens[0]) != mark:
+                    logger.warning(f"跳过标点偏置：{mark} 不对应独立的 Token")
+                    continue
+                self.punctuation_bias[tokens[0]] = config.punctuation_logit_bias
+            logger.info(f"Qwen3-ASR 中文句内标点偏置：{config.punctuation_logit_bias}（{len(self.punctuation_bias)} 个 Token）")
 
     def shutdown(self):
         if self.verbose: print("--- [QwenASR] 引擎已关闭 ---")
@@ -126,7 +136,11 @@ class QwenASREngine:
         
         # 每次解码使用新的随机种子
         seed = int(np.random.randint(0, 2**31 - 1))
-        sampler = llama.LlamaSampler(temperature=temperature, seed=seed)
+        sampler = llama.LlamaSampler(
+            temperature=temperature, seed=seed,
+            logit_bias=self.punctuation_bias,
+            n_vocab=llama.llama_vocab_n_tokens(self.model.vocab),
+        )
         last_sampled_token = sampler.sample(self.ctx.ptr)
         for _ in range(512): # Max new tokens per chunk
             if last_sampled_token in [self.model.eos_token, self.ID_IM_END]:
