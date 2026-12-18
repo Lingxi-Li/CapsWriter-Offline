@@ -43,7 +43,7 @@ class ClientConfig:
     save_audio = False          # 是否保存录音文件
     audio_name_len = 20         # 将录音识别结果的前多少个字存储到录音文件名中，建议不要超过200
     
-    context = ''                # 提示词上下文，用于辅助 Qwen3-ASR / Fun-ASR-Nano 等模型识别（例如输入人名、地名、专业术语等）
+    context = '主会话、子会话'  # 提示词上下文，用于辅助 Qwen3-ASR / Fun-ASR-Nano 等模型识别（例如输入人名、地名、专业术语等）
     language = 'auto'           # 识别语言：'auto', 'chinese', 'english', 'japanese' 等（各引擎支持范围不同）
 
     trash_punc = '，。,.'       # 识别结果要消除的末尾标点

@@ -30,7 +30,8 @@ DirectML
 TensorFlow
 Transformer
 Kusto
-会话
+子会话
+主会话
 
 # ====== 自定义短语示例 ======
 18200006666 | 我的手机号 | input my phone
