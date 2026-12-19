@@ -152,7 +152,7 @@ class Qwen3ASRGGUFArgs:
     # 模型细节
     n_ctx = 2048                # 上下文窗口大小
     chunk_size = 80.0           # 分段长度（秒）
-    punctuation_logit_bias = -4.0  # 中文句内标点（，、；：）的采样偏置，设为 0 关闭
+    punctuation_logit_bias = -2.5  # 中文句内标点（，、；：）的采样偏置，设为 0 关闭
     memory_num = 1              # 记忆段数
     dml_pad_to = 30             # 开启 DirectML 加速时，短音频统一填充到指定长度，有加速效果
     verbose = False
